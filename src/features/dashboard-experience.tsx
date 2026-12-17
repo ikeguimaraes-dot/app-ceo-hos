@@ -568,6 +568,9 @@ function DailyRevenueList({ points, color, showDetails }: { points: DashboardPoi
       <View style={{ padding: 19, flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 }}><View><Text style={{ color: colors.text, fontSize: 21, fontWeight: "800", letterSpacing: -0.6 }}>Faturamento dia a dia</Text><Text style={{ color: colors.muted, fontSize: 12, marginTop: 3 }}>Toque em um dia para ver turnos e eventos</Text></View>{days.some((day) => day.shifts.length > 0) && <Pressable accessibilityRole="button" onPress={toggleAll} style={({ pressed }) => ({ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 13, backgroundColor: colors.soft, opacity: pressed ? 0.7 : 1 })}><Text style={{ color, fontSize: 10, fontWeight: "800" }}>{allExpanded ? "RECOLHER" : "EXPANDIR"}</Text></Pressable>}</View>
       {days.length === 0 ? <Text style={{ color: colors.muted, padding: 20 }}>Nenhum fechamento neste mês.</Text> : days.map((day) => {
         const expanded = expandedDates.has(day.date);
+        const hasMissingShiftCustomers = day.shifts.some(
+          (shift) => (shift.name === "almoco" || shift.name === "jantar") && shift.customers == null,
+        );
         const goalProgress = day.goal && day.goal > 0 && day.revenue != null ? day.revenue / day.goal : null;
         const statusColor = goalProgress == null ? colors.muted : goalProgress >= 1 ? colors.neon : goalProgress >= 0.7 ? colors.warning : "#FF6B72";
         const date = new Date(`${day.date}T12:00:00`);
@@ -578,6 +581,11 @@ function DailyRevenueList({ points, color, showDetails }: { points: DashboardPoi
           </Pressable>
           {expanded && <View style={{ paddingHorizontal: 16, paddingBottom: 15, gap: 8, backgroundColor: colors.soft }}>
             {day.shifts.map((shift) => <View key={shift.id} style={{ padding: 13, borderRadius: 17, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, gap: 9 }}><View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}><View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: shift.name === "almoco" ? "#F5A623" : shift.name === "jantar" ? "#8B7CFF" : shift.name === "eventos" ? "#38BDF8" : color }} /><Text style={{ color: colors.text, fontWeight: "800" }}>{shift.name === "almoco" ? "Almoço" : shift.name === "jantar" ? "Jantar" : shift.name === "eventos" ? "Eventos" : "Dia inteiro"}</Text>{shift.derived && <Text style={{ color: colors.muted, fontSize: 8, fontWeight: "800", borderWidth: 1, borderColor: colors.line, borderRadius: 6, paddingHorizontal: 5, paddingVertical: 2 }}>DERIVADO</Text>}</View><Text style={{ color: colors.text, fontWeight: "900" }}>{(shift.name === "eventos" ? preciseCurrency : currency).format(shift.revenue)}</Text></View>{showDetails && shift.name !== "eventos" && <View style={{ flexDirection: "row", gap: 12 }}><Text style={{ color: colors.muted, fontSize: 11 }}>Gorjeta: {shift.tips == null ? "—" : currency.format(shift.tips)}</Text><Text style={{ color: colors.muted, fontSize: 11 }}>Clientes: {shift.customers ?? "—"}</Text><Text style={{ color: colors.muted, fontSize: 11 }}>Ticket: {shift.averageTicket == null ? "—" : currency.format(shift.averageTicket)}</Text></View>}</View>)}
+            {showDetails && hasMissingShiftCustomers && (
+              <Text style={{ color: colors.muted, fontSize: 11 }}>
+                O ticket por turno só aparece quando há uma contagem de clientes.
+              </Text>
+            )}
           </View>}
         </View>;
       })}
